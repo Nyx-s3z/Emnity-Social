@@ -51,6 +51,27 @@ jobs:
           if (!server.includes('emnity_plus_change_credits')) throw new Error('Missing Plus change-credit storage');
           console.log('Plus UI IDs and expected API routes are present.');
           NODE
+      - name: Check email sign-in verification
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const server = fs.readFileSync('server.js', 'utf8');
+          const app = fs.readFileSync('public/app.js', 'utf8');
+          for (const route of ['/api/login/verify', '/api/login/resend']) {
+            if (!server.includes(route)) throw new Error('Missing login verification route: ' + route);
+          }
+          for (const column of ['login_code_hash', 'login_code_expires_at', 'login_code_attempts', 'login_code_sent_at']) {
+            if (!server.includes('ADD COLUMN IF NOT EXISTS ' + column)) throw new Error('Missing login-code migration: ' + column);
+          }
+          for (const check of ['pendingLoginUserId', 'email_verified', 'INTERVAL \'10 minutes\'', 'timingSafeEqual', 'login_code_attempts>=5', 'Please wait a minute']) {
+            if (!server.includes(check)) throw new Error('Missing login security check: ' + check);
+          }
+          if (!app.includes('/api/login/verify') || !app.includes('/api/login/resend') || !app.includes('showLoginVerificationView')) {
+            throw new Error('Login verification UI is not wired to the server.');
+          }
+          if (!server.includes('emailVerificationRequired:true')) throw new Error('Unverified accounts must complete first-time email ownership verification.');
+          console.log('Email ownership verification and per-login email-code challenge are wired.');
+          NODE
       - name: Check account verification requirements
         run: |
           node --input-type=module <<'NODE'
