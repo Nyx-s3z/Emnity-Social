@@ -102,6 +102,9 @@ jobs:
           if (!html.includes('id="phone-code-send"') || !html.includes('id="phone-code-confirm"')) {
             throw new Error('Optional phone verification controls are missing from Profile Settings.');
           }
+          if (!app.includes('phoneVerificationAvailable') || !app.includes('sendForm.querySelector("button").disabled=!available')) {
+            throw new Error('Phone verification controls must stay disabled until Twilio is configured.');
+          }
           if (!server.includes('if(!req.session.emailSetupRequired||')) {
             throw new Error('Only new onboarding sessions may be gated for email ownership verification.');
           }
