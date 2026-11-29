@@ -83,5 +83,15 @@ jobs:
           if (!server.includes('phone_verified=TRUE')) {
             throw new Error('Phone confirmation must set phone_verified.');
           }
-          console.log('Email is required; email verification gates API and sockets; phone verification is optional Profile Settings functionality.');
+          const emailSender = server.slice(server.indexOf('async function sendEmailCode'), server.indexOf('async function sendSmsCode'));
+          for (const setting of ['NYLAS_API_KEY', 'NYLAS_DOMAIN', 'NYLAS_FROM_EMAIL']) {
+            if (!emailSender.includes('process.env.' + setting)) throw new Error('Nylas email sender is missing ' + setting);
+          }
+          if (!emailSender.includes('https://api.us.nylas.com/v3/domains/') || !emailSender.includes('Authorization')) {
+            throw new Error('Email verification must use the authenticated Nylas Transactional Send endpoint.');
+          }
+          if (emailSender.includes('api.resend.com') || emailSender.includes('RESEND_API_KEY')) {
+            throw new Error('The email verification sender must not depend on Resend.');
+          }
+          console.log('Email verification uses Nylas Transactional Send; email is required; phone verification remains optional.');
           NODE
