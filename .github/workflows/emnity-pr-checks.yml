@@ -51,3 +51,37 @@ jobs:
           if (!server.includes('emnity_plus_change_credits')) throw new Error('Missing Plus change-credit storage');
           console.log('Plus UI IDs and expected API routes are present.');
           NODE
+      - name: Check account verification requirements
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const html = fs.readFileSync('public/index.html', 'utf8');
+          const app = fs.readFileSync('public/app.js', 'utf8');
+          const server = fs.readFileSync('server.js', 'utf8');
+          const required = [
+            '/api/account/verification/status',
+            '/api/account/verification/email/send',
+            '/api/account/verification/email/confirm',
+            '/api/account/verification/phone/send',
+            '/api/account/verification/phone/confirm'
+          ];
+          for (const route of required) {
+            if (!server.includes(route)) throw new Error('Missing verification route: ' + route);
+          }
+          if (!html.includes('id="register-email"') || !app.includes('$("register-email").required=reg')) {
+            throw new Error('Email must be required in the registration form.');
+          }
+          if (!html.includes('id="phone-code-send"') || !html.includes('id="phone-code-confirm"')) {
+            throw new Error('Optional phone verification controls are missing from Profile Settings.');
+          }
+          if (!server.includes('if(!profile.rows[0].email_verified)')) {
+            throw new Error('Socket.IO must reject unverified email accounts.');
+          }
+          if (!server.includes('if(!r.rows[0].email_verified)')) {
+            throw new Error('API requests must be gated until email is verified.');
+          }
+          if (!server.includes('phone_verified=TRUE')) {
+            throw new Error('Phone confirmation must set phone_verified.');
+          }
+          console.log('Email is required; email verification gates API and sockets; phone verification is optional Profile Settings functionality.');
+          NODE
