@@ -102,11 +102,25 @@ jobs:
           if (!html.includes('id="phone-code-send"') || !html.includes('id="phone-code-confirm"')) {
             throw new Error('Optional phone verification controls are missing from Profile Settings.');
           }
-          if (!server.includes('if(!profile.rows[0].email_verified)')) {
-            throw new Error('Socket.IO must reject unverified email accounts.');
+          if (!server.includes('if(!req.session.emailSetupRequired||')) {
+            throw new Error('Only new onboarding sessions may be gated for email ownership verification.');
           }
-          if (!server.includes('if(!r.rows[0].email_verified)')) {
-            throw new Error('API requests must be gated until email is verified.');
+          if (!server.includes('q.session.emailSetupRequired=true') || !server.includes('q.session.emailSetupRequired=false')) {
+            throw new Error('Email onboarding session state must be set at login and cleared after successful verification.');
+          }
+          if (!server.includes('if(socket.request.session.emailSetupRequired)')) {
+            throw new Error('Socket.IO must restrict only new email-onboarding sessions.');
+          }
+          if (server.includes('if(!profile.rows[0].email_verified)') || server.includes('if(!r.rows[0].email_verified)')) {
+            throw new Error('Existing sessions must not be blocked solely because email_verified is false.');
+          }
+          const loginRoute = server.slice(server.indexOf('app.post("/api/login"'), server.indexOf('app.post("/api/login/verify"'));
+          if (loginRoute.includes('sendSmsCode') || loginRoute.includes('phone_verified')) {
+            throw new Error('Phone verification must not be used as a login/2FA factor.');
+          }
+          const smsSender = server.slice(server.indexOf('async function sendSmsCode'), server.indexOf('app.get("/api/account/verification/status"'));
+          if (!smsSender.includes('TWILIO_ACCOUNT_SID') || !smsSender.includes('TWILIO_AUTH_TOKEN') || !smsSender.includes('TWILIO_PHONE_NUMBER') || !smsSender.includes('if(!sid||!token||!from)')) {
+            throw new Error('Optional SMS verification must remain unavailable until Twilio is configured.');
           }
           if (!server.includes('phone_verified=TRUE')) {
             throw new Error('Phone confirmation must set phone_verified.');
