@@ -51,3 +51,107 @@ jobs:
           if (!server.includes('emnity_plus_change_credits')) throw new Error('Missing Plus change-credit storage');
           console.log('Plus UI IDs and expected API routes are present.');
           NODE
+      - name: Check email sign-in verification
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const server = fs.readFileSync('server.js', 'utf8');
+          const app = fs.readFileSync('public/app.js', 'utf8');
+          for (const route of ['/api/login/verify', '/api/login/resend']) {
+            if (!server.includes(route)) throw new Error('Missing login verification route: ' + route);
+          }
+          for (const column of ['login_code_hash', 'login_code_expires_at', 'login_code_attempts', 'login_code_sent_at']) {
+            if (!server.includes('ADD COLUMN IF NOT EXISTS ' + column)) throw new Error('Missing login-code migration: ' + column);
+          }
+          for (const check of ['pendingLoginUserId', 'email_verified', 'INTERVAL \'10 minutes\'', 'timingSafeEqual', 'login_code_attempts>=5', 'Please wait a minute']) {
+            if (!server.includes(check)) throw new Error('Missing login security check: ' + check);
+          }
+          if (!app.includes('/api/login/verify') || !app.includes('/api/login/resend') || !app.includes('showLoginVerificationView')) {
+            throw new Error('Login verification UI is not wired to the server.');
+          }
+          if (!server.includes('emailVerificationRequired:true')) throw new Error('Unverified accounts must complete first-time email ownership verification.');
+          if (!server.includes('if(!/^\\d{6}$/.test(code))')) throw new Error('Login verification must validate exactly six numeric digits.');
+          for (const field of ['email_code_attempts<5', 'phone_code_attempts<5', 'login_code_attempts<5']) {
+            if (!server.includes(field)) throw new Error('Verification attempts must be capped atomically: ' + field);
+          }
+          for (const field of ['email_code_hash=$2', 'phone_code_hash=$2', 'login_code_hash=$2']) {
+            if (!server.includes(field)) throw new Error('Verification codes must be consumed atomically: ' + field);
+          }
+          console.log('Email ownership verification and per-login email-code challenge are wired.');
+          NODE
+      - name: Check account verification requirements
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const html = fs.readFileSync('public/index.html', 'utf8');
+          const app = fs.readFileSync('public/app.js', 'utf8');
+          const server = fs.readFileSync('server.js', 'utf8');
+          const required = [
+            '/api/account/verification/status',
+            '/api/account/verification/email/send',
+            '/api/account/verification/email/confirm',
+            '/api/account/verification/phone/send',
+            '/api/account/verification/phone/confirm'
+          ];
+          for (const route of required) {
+            if (!server.includes(route)) throw new Error('Missing verification route: ' + route);
+          }
+          if (!html.includes('id="register-email"') || !app.includes('$("register-email").required=reg')) {
+            throw new Error('Email must be required in the registration form.');
+          }
+          if (!html.includes('id="phone-code-send"') || !html.includes('id="phone-code-confirm"')) {
+            throw new Error('Optional phone verification controls are missing from Profile Settings.');
+          }
+          if (!app.includes('phoneVerificationAvailable') || !app.includes('sendForm.querySelector("button").disabled=!available')) {
+            throw new Error('Phone verification controls must stay disabled until Twilio is configured.');
+          }
+          if (!server.includes('if(!req.session.emailSetupRequired||')) {
+            throw new Error('Only new onboarding sessions may be gated for email ownership verification.');
+          }
+          if (!server.includes('q.session.emailSetupRequired=true') || !server.includes('q.session.emailSetupRequired=false')) {
+            throw new Error('Email onboarding session state must be set at login and cleared after successful verification.');
+          }
+          if (!server.includes('if(socket.request.session.emailSetupRequired)')) {
+            throw new Error('Socket.IO must restrict only new email-onboarding sessions.');
+          }
+          if (server.includes('if(!profile.rows[0].email_verified)') || server.includes('if(!r.rows[0].email_verified)')) {
+            throw new Error('Existing sessions must not be blocked solely because email_verified is false.');
+          }
+          const loginRoute = server.slice(server.indexOf('app.post("/api/login"'), server.indexOf('app.post("/api/login/verify"'));
+          if (loginRoute.includes('sendSmsCode') || loginRoute.includes('if(!v.phone_verified') || loginRoute.includes('if(v.phone_verified') || loginRoute.includes('if(!v.phoneVerified') || loginRoute.includes('if(v.phoneVerified')) {
+            throw new Error('Phone verification must not be used as a login/2FA factor.');
+          }
+          const smsSender = server.slice(server.indexOf('async function sendSmsCode'), server.indexOf('app.get("/api/account/verification/status"'));
+          if (!smsSender.includes('TWILIO_ACCOUNT_SID') || !smsSender.includes('TWILIO_AUTH_TOKEN') || !smsSender.includes('TWILIO_PHONE_NUMBER') || !smsSender.includes('if(!sid||!token||!from)')) {
+            throw new Error('Optional SMS verification must remain unavailable until Twilio is configured.');
+          }
+          if (!server.includes('phone_verified=TRUE')) {
+            throw new Error('Phone confirmation must set phone_verified.');
+          }
+          if (!server.includes('login_code_hash=NULL,login_code_expires_at=NULL,login_code_attempts=0,login_code_sent_at=NULL WHERE id=$3')) {
+            throw new Error('Changing an email must invalidate any previously issued login code.');
+          }
+          if (!html.includes('phone-based login 2FA is not available yet')) {
+            throw new Error('Profile Settings must clearly distinguish phone verification from phone login 2FA.');
+          }
+          const emailSender = server.slice(server.indexOf('async function sendEmailCode'), server.indexOf('async function sendSmsCode'));
+          for (const setting of ['NYLAS_API_KEY', 'NYLAS_DOMAIN', 'NYLAS_FROM_EMAIL']) {
+            if (!emailSender.includes('process.env.' + setting)) throw new Error('Nylas email sender is missing ' + setting);
+          }
+          if (!emailSender.includes('https://api.us.nylas.com/v3/domains/') || !emailSender.includes('Authorization')) {
+            throw new Error('Email verification must use the authenticated Nylas Transactional Send endpoint.');
+          }
+          if (emailSender.includes('api.resend.com') || emailSender.includes('RESEND_API_KEY')) {
+            throw new Error('The email verification sender must not depend on Resend.');
+          }
+          if (!server.includes('users_verified_phone_unique_idx') || !server.includes("phone_verified=TRUE")) {
+            throw new Error('Verified phone numbers must be unique at the database level.');
+          }
+          if (!server.includes('That phone number is already verified on another account.')) {
+            throw new Error('Duplicate verified phone numbers must be rejected.');
+          }
+          if (!server.includes("regexp_replace(phone, '[^0-9]', '', 'g')")) {
+            throw new Error('Phone uniqueness must compare normalized phone digits.');
+          }
+          console.log('Email verification uses Nylas Transactional Send; email is required; phone verification remains optional.');
+          NODE
