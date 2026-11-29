@@ -144,5 +144,14 @@ jobs:
           if (emailSender.includes('api.resend.com') || emailSender.includes('RESEND_API_KEY')) {
             throw new Error('The email verification sender must not depend on Resend.');
           }
+          if (!server.includes('users_verified_phone_unique_idx') || !server.includes("phone_verified=TRUE")) {
+            throw new Error('Verified phone numbers must be unique at the database level.');
+          }
+          if (!server.includes('That phone number is already verified on another account.')) {
+            throw new Error('Duplicate verified phone numbers must be rejected.');
+          }
+          if (!server.includes("regexp_replace(phone, '[^0-9]', '', 'g')")) {
+            throw new Error('Phone uniqueness must compare normalized phone digits.');
+          }
           console.log('Email verification uses Nylas Transactional Send; email is required; phone verification remains optional.');
           NODE
