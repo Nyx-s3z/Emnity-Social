@@ -74,6 +74,9 @@ jobs:
           for (const field of ['email_code_attempts<5', 'phone_code_attempts<5', 'login_code_attempts<5']) {
             if (!server.includes(field)) throw new Error('Verification attempts must be capped atomically: ' + field);
           }
+          for (const field of ['email_code_hash=$2', 'phone_code_hash=$2', 'login_code_hash=$2']) {
+            if (!server.includes(field)) throw new Error('Verification codes must be consumed atomically: ' + field);
+          }
           console.log('Email ownership verification and per-login email-code challenge are wired.');
           NODE
       - name: Check account verification requirements
