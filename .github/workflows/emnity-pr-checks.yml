@@ -71,6 +71,9 @@ jobs:
           }
           if (!server.includes('emailVerificationRequired:true')) throw new Error('Unverified accounts must complete first-time email ownership verification.');
           if (!server.includes('if(!/^\\d{6}$/.test(code))')) throw new Error('Login verification must validate exactly six numeric digits.');
+          for (const field of ['email_code_attempts<5', 'phone_code_attempts<5', 'login_code_attempts<5']) {
+            if (!server.includes(field)) throw new Error('Verification attempts must be capped atomically: ' + field);
+          }
           console.log('Email ownership verification and per-login email-code challenge are wired.');
           NODE
       - name: Check account verification requirements
