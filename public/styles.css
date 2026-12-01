@@ -647,3 +647,11 @@ html[data-plus-bubble-style="soft"] .message-own{border-radius:16px!important}
 
 
 .plus-customizer-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}.plus-customizer-heading-actions #plus-customization-reset-all{padding:7px 12px;font-size:12px;white-space:nowrap}@media(max-width:520px){.plus-customizer-heading{align-items:flex-start;gap:12px}.plus-customizer-heading-actions{flex-direction:column;align-items:flex-end;gap:7px}.plus-customizer-heading-actions #plus-customization-reset-all{font-size:11px;padding:6px 9px}}
+
+
+/* Account sign-out controls */
+.danger-zone{margin-top:22px;padding:18px 0 2px;border-top:1px solid var(--line)}
+.danger-zone-heading h3{margin:0 0 6px;color:#e47b83;font-size:15px}
+.danger-zone-heading .field-hint{margin:0 0 13px}
+.danger-zone-button{border:1px solid rgba(220,90,100,.42);border-radius:9px;background:rgba(220,70,80,.12);color:#f08b93;padding:11px 13px;font-size:12px;font-weight:800;text-align:center;cursor:pointer}
+.danger-zone-button:hover{border-color:rgba(220,90,100,.7);background:rgba(220,70,80,.2);color:#ffabb1}
