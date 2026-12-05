@@ -1,4 +1,4 @@
-const CACHE_NAME = "emnity-social-shell-v12";
+const CACHE_NAME = "emnity-shell-v13";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -21,7 +21,7 @@ self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(key => key.startsWith("emnity-social-shell-") && key !== CACHE_NAME)
+        keys.filter(key => key.startsWith("emnity-") && key !== CACHE_NAME)
           .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
@@ -78,7 +78,7 @@ self.addEventListener("push", event => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const appIsVisible = windows.some(client => client.focused && client.visibilityState === "visible");
     if (appIsVisible) return;
-    const title = typeof payload.title === "string" ? payload.title.slice(0, 80) : "Emnity Social";
+    const title = typeof payload.title === "string" ? payload.title.slice(0, 80) : "Emnity";
     const body = typeof payload.body === "string" ? payload.body.slice(0, 160) : "You have a new notification.";
     const url = typeof payload.url === "string" && payload.url.startsWith("/") ? payload.url : "/";
     const isCall = payload.type === "call";
