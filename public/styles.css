@@ -655,3 +655,10 @@ html[data-plus-bubble-style="soft"] .message-own{border-radius:16px!important}
 .danger-zone-heading .field-hint{margin:0 0 13px}
 .danger-zone-button{border:1px solid rgba(220,90,100,.42);border-radius:9px;background:rgba(220,70,80,.12);color:#f08b93;padding:11px 13px;font-size:12px;font-weight:800;text-align:center;cursor:pointer}
 .danger-zone-button:hover{border-color:rgba(220,90,100,.7);background:rgba(220,70,80,.2);color:#ffabb1}
+
+/* Community voice-channel proposals */
+.voice-proposal-card{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2);max-width:430px}
+.voice-proposal-card>strong{font-size:12px}.voice-proposal-status{margin:5px 0 9px;color:var(--muted);font-size:11px}
+.voice-proposal-actions{display:flex;gap:8px}.voice-proposal-actions button{border:1px solid var(--line);border-radius:8px;padding:6px 14px;background:var(--panel-3);color:var(--text);font-weight:750;cursor:pointer}
+.voice-proposal-actions .voice-proposal-yes{border-color:color-mix(in srgb,var(--success) 55%,var(--line));color:var(--success)}
+.voice-proposal-actions .voice-proposal-no{border-color:color-mix(in srgb,#e06b75 55%,var(--line));color:#e06b75}
