@@ -90,9 +90,10 @@ await pool.query("CREATE TABLE IF NOT EXISTS voice_channels(id BIGSERIAL PRIMARY
 await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS voice_channels_server_name_lower_idx ON voice_channels(server_id,LOWER(name))");
 await pool.query("CREATE TABLE IF NOT EXISTS voice_channel_proposals(id BIGSERIAL PRIMARY KEY,server_id BIGINT NOT NULL REFERENCES servers(id) ON DELETE CASCADE,channel_id BIGINT NOT NULL REFERENCES channels(id) ON DELETE CASCADE,voice_channel_name VARCHAR(40) NOT NULL,proposed_by BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,status VARCHAR(16) NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
 await pool.query("CREATE TABLE IF NOT EXISTS voice_channel_proposal_votes(proposal_id BIGINT NOT NULL REFERENCES voice_channel_proposals(id) ON DELETE CASCADE,user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,vote VARCHAR(8) NOT NULL CHECK(vote IN ('yes','no')),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(proposal_id,user_id))");
-await pool.query("ALTER TABLE messages ADD COLUMN IF NOT EXISTS voice_proposal_id BIGINT REFERENCES voice_channel_proposals(id) ON DELETE SET NULL");
+
 await pool.query("INSERT INTO voice_channels(server_id,name) SELECT s.id,'General Voice' FROM servers s WHERE NOT EXISTS(SELECT 1 FROM voice_channels v WHERE v.server_id=s.id)");
 await pool.query("CREATE TABLE IF NOT EXISTS messages(id BIGSERIAL PRIMARY KEY,channel_id BIGINT NOT NULL REFERENCES channels(id) ON DELETE CASCADE,user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,content VARCHAR(2000) NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+await pool.query("ALTER TABLE messages ADD COLUMN IF NOT EXISTS voice_proposal_id BIGINT REFERENCES voice_channel_proposals(id) ON DELETE SET NULL");
 await pool.query("ALTER TABLE messages ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ");
 await pool.query("CREATE INDEX IF NOT EXISTS messages_channel_idx ON messages(channel_id,id DESC)");
 await pool.query("CREATE TABLE IF NOT EXISTS message_pins(id BIGSERIAL PRIMARY KEY,channel_message_id BIGINT NOT NULL UNIQUE REFERENCES messages(id) ON DELETE CASCADE,pinned_by BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,pinned_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
