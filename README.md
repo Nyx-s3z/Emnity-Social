@@ -1,6 +1,6 @@
-# Emnity Social — Phase 1
+# Emnity — Phase 1
 
-An independent Emnity project. This repository does not modify, import, or depend on your existing Emnity proxy.
+The Emnity community platform. This repository does not modify, import, or depend on your existing Emnity proxy.
 
 ## Included
 
